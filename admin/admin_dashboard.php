@@ -8,16 +8,74 @@ requireRole('admin');
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Dashboard - 3RJ's Auto Trading</title>
-    <link rel="stylesheet" href="../assests/css/admin.css">
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Poppins', sans-serif; background: #f5f7fa; overflow-x: hidden; }
+        
+        .main-content { margin-left: 280px; transition: all 0.3s ease; min-height: 100vh; }
+        .top-navbar { background: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 999; }
+        .hamburger { background: none; border: none; font-size: 24px; cursor: pointer; color: #1e3c72; display: none; }
+        .user-info { display: flex; align-items: center; gap: 20px; }
+        .user-info span { color: #333; font-weight: 500; }
+        .logout-btn { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 8px 20px; border-radius: 8px; color: white; text-decoration: none; transition: 0.3s; }
+        .logout-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(102,126,234,0.4); }
+        
+        .content-area { padding: 30px; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        
+        /* Stats Cards */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 15px; text-align: center; }
+        .stat-card i { font-size: 30px; margin-bottom: 10px; }
+        .stat-card h3 { font-size: 28px; margin: 10px 0; }
+        
+        /* Welcome Card */
+        .welcome-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; border-radius: 15px; margin-bottom: 30px; }
+        
+        /* Products Grid */
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; margin-top: 20px; }
+        
+        .product-card { background: white; border-radius: 15px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.05); transition: 0.3s; position: relative; }
+        .product-card:hover { transform: translateY(-5px); box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        
+        .product-card.low-stock { border: 2px solid #ff9800; background: #fff8e1; }
+        .product-card.critical-stock { border: 2px solid #f44336; background: #ffebee; }
+        
+        .product-image { width: 100%; height: 200px; object-fit: cover; background: #f0f0f0; display: flex; align-items: center; justify-content: center; }
+        .product-image i { font-size: 60px; color: #ccc; }
+        .product-image img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .product-info { padding: 15px; }
+        .product-name { font-size: 16px; font-weight: 600; color: #333; margin-bottom: 5px; }
+        .product-category { font-size: 12px; color: #666; margin-bottom: 10px; }
+        .product-price { font-size: 22px; color: #f39c12; font-weight: bold; margin: 10px 0; }
+        .product-stock { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e0e0e0; }
+        
+        .stock-badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+        .stock-high { background: #d4edda; color: #155724; }
+        .stock-low { background: #fff3cd; color: #856404; }
+        .stock-critical { background: #f8d7da; color: #721c24; }
+        
+        .low-stock-tag { position: absolute; top: 10px; right: 10px; background: #ff9800; color: white; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: bold; }
+        .critical-tag { background: #f44336; }
+        
+        .search-bar { margin-bottom: 20px; display: flex; gap: 10px; flex-wrap: wrap; }
+        .search-bar input { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; }
+        .search-bar select { padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; min-width: 150px; }
+        
+        .btn { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 14px; transition: 0.3s; }
+        .btn:hover { transform: translateY(-2px); }
+        
+        .section-title { margin-bottom: 20px; color: #333; border-left: 4px solid #667eea; padding-left: 15px; }
+        
+        @media (max-width: 768px) { .main-content { margin-left: 0; } .hamburger { display: block; } .products-grid { grid-template-columns: 1fr; } }
+    </style>
 </head>
 <body>
-    <!-- Include Sidebar -->
     <?php include_once 'includes/sidebar.php'; ?>
     
-    <!-- Main Content -->
     <div class="main-content">
         <div class="top-navbar">
             <button class="hamburger" onclick="toggleSidebar()">
@@ -30,100 +88,205 @@ requireRole('admin');
         </div>
         
         <div class="content-area">
-            <div class="welcome-card">
-                <h1>Welcome to Admin Dashboard</h1>
-                <p>Inventory Monitoring & Cashier Management System</p>
+            <div class="container">
+                <!-- Welcome Card -->
+                <div class="welcome-card">
+                    <h1>Welcome to Admin Dashboard</h1>
+                    <p>Inventory Monitoring & Stock Management System</p>
+                </div>
+                
+                <!-- Statistics Cards -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <i class="fas fa-boxes"></i>
+                        <h3 id="totalProducts">0</h3>
+                        <p>Total Products</p>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fas fa-chart-line"></i>
+                        <h3 id="totalStockValue">₱0</h3>
+                        <p>Inventory Value</p>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <h3 id="lowStockCount">0</h3>
+                        <p>Low Stock Items</p>
+                    </div>
+                    <div class="stat-card">
+                        <i class="fas fa-chart-simple"></i>
+                        <h3 id="todaySales">₱0</h3>
+                        <p>Today's Sales</p>
+                    </div>
+                </div>
+                
+                <!-- Products Grid Section -->
+                <h2 class="section-title"><i class="fas fa-box"></i> Products Inventory</h2>
+                
+                <div class="search-bar">
+                    <input type="text" id="searchInput" placeholder="Search products..." onkeyup="loadProducts()">
+                    <select id="categoryFilter" onchange="loadProducts()">
+                        <option value="">All Categories</option>
+                    </select>
+                </div>
+                
+                <div id="productsGrid" class="products-grid">
+                    <div style="text-align: center; padding: 40px;">Loading products...</div>
+                </div>
             </div>
-            
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <i class="fas fa-users"></i>
-                    <h3 id="cashierCount">0</h3>
-                    <p>Total Cashiers</p>
-                </div>
-                <div class="stat-card">
-                    <i class="fas fa-boxes"></i>
-                    <h3 id="totalProducts">0</h3>
-                    <p>Total Products</p>
-                </div>
-                <div class="stat-card">
-                    <i class="fas fa-chart-line"></i>
-                    <h3 id="todaySales">₱0</h3>
-                    <p>Today's Sales</p>
-                </div>
-            </div>
-            
-            <div class="section">
-                <h2><i class="fas fa-user-plus"></i> Cashier Management</h2>
-                <button class="btn" onclick="openModal()"><i class="fas fa-plus"></i> Add New Cashier</button>
-                <div style="overflow-x: auto; margin-top: 20px;">
-                    <table id="cashierTable">
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Username</th>
-                                <th>Email</th>
-                                <th>Full Name</th>
-                                <th>Status</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody id="cashierList"></tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <div id="addModal" class="modal">
-        <div class="modal-content">
-            <h3>Add New Cashier</h3>
-            <form id="addCashierForm">
-                <input type="text" id="username" placeholder="Username" required>
-                <input type="email" id="email" placeholder="Email" required>
-                <input type="text" id="full_name" placeholder="Full Name" required>
-                <input type="password" id="password" placeholder="Password" required>
-                <button type="submit" class="btn">Add Cashier</button>
-                <button type="button" class="btn" onclick="closeModal()">Cancel</button>
-            </form>
         </div>
     </div>
     
     <script>
-        // Load Cashiers
-        function loadCashiers() {
-            fetch('../api/cashiers.php')
+        // LOW STOCK THRESHOLD - SET TO 3 UNITS
+        const LOW_STOCK_THRESHOLD = 3;
+        
+        let allProducts = [];
+        
+        // Load categories for filter
+        function loadCategories() {
+            fetch('../api/categories.php')
                 .then(res => res.json())
                 .then(data => {
-                    document.getElementById('cashierCount').innerText = data.length;
-                    const tbody = document.getElementById('cashierList');
-                    tbody.innerHTML = data.map(c => `
-                        <tr>
-                            <td>${c.id}${c.username}${c.email}
-                            <td>${c.full_name}${c.is_active ? '✅ Active' : '❌ Inactive'}
-                            <td><button class="btn btn-danger" onclick="deleteCashier(${c.id})">Delete</button>
-                        </tr>
-                    `).join('');
+                    const filter = document.getElementById('categoryFilter');
+                    filter.innerHTML = '<option value="">All Categories</option>';
+                    data.forEach(cat => {
+                        if(cat.status === 'active') {
+                            filter.innerHTML += `<option value="${cat.id}">${escapeHtml(cat.name)}</option>`;
+                        }
+                    });
                 })
-                .catch(error => console.error('Error loading cashiers:', error));
+                .catch(error => console.error('Error loading categories:', error));
         }
         
-        // Load Total Products from database
-        function loadTotalProducts() {
+        // Load products and sort by stock (lowest first)
+        function loadProducts() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const categoryId = document.getElementById('categoryFilter').value;
+            
             fetch('../api/products.php')
                 .then(res => res.json())
                 .then(data => {
-                    // Count total products (sum of all stock quantities)
-                    const totalStock = data.reduce((sum, product) => sum + parseInt(product.stock), 0);
-                    document.getElementById('totalProducts').innerText = totalStock;
+                    // Filter products
+                    let filtered = data.filter(p => 
+                        p.name?.toLowerCase().includes(searchTerm) &&
+                        (!categoryId || p.category_id == categoryId)
+                    );
+                    
+                    // Sort by stock quantity (lowest first)
+                    filtered.sort((a, b) => {
+                        // First by stock quantity (lowest first)
+                        if (a.stock !== b.stock) {
+                            return a.stock - b.stock;
+                        }
+                        // If stock is same, sort by name
+                        return (a.name || '').localeCompare(b.name || '');
+                    });
+                    
+                    allProducts = filtered;
+                    
+                    // Update stats
+                    updateStats(filtered);
+                    
+                    // Render products grid
+                    renderProductsGrid(filtered);
                 })
                 .catch(error => {
                     console.error('Error loading products:', error);
-                    document.getElementById('totalProducts').innerText = '0';
+                    document.getElementById('productsGrid').innerHTML = '<div style="text-align:center; padding:40px;">Error loading products</div>';
                 });
         }
         
-        // Load Today's Sales from database
+        function updateStats(products) {
+            // Total products count
+            document.getElementById('totalProducts').innerText = products.length;
+            
+            // Total inventory value (sum of price * stock)
+            const totalValue = products.reduce((sum, p) => sum + (parseFloat(p.price) * parseInt(p.stock)), 0);
+            document.getElementById('totalStockValue').innerHTML = '₱' + totalValue.toLocaleString();
+            
+            // Low stock count using the 3-unit threshold
+            const lowStockCount = products.filter(p => p.stock <= LOW_STOCK_THRESHOLD && p.stock > 0).length;
+            const outOfStockCount = products.filter(p => p.stock <= 0).length;
+            document.getElementById('lowStockCount').innerText = lowStockCount + outOfStockCount;
+        }
+        
+        function renderProductsGrid(products) {
+            const grid = document.getElementById('productsGrid');
+            
+            if(products.length === 0) {
+                grid.innerHTML = '<div style="text-align:center; padding:40px;">No products found</div>';
+                return;
+            }
+            
+            grid.innerHTML = products.map(p => {
+                // Use the 3-unit threshold for low stock detection
+                const isLowStock = p.stock <= LOW_STOCK_THRESHOLD && p.stock > 0;
+                const isCritical = p.stock <= 0;
+                
+                let stockClass = 'stock-high';
+                let stockText = 'In Stock';
+                
+                if(p.stock <= 0) {
+                    stockClass = 'stock-critical';
+                    stockText = 'Out of Stock';
+                } else if(p.stock <= LOW_STOCK_THRESHOLD) {
+                    stockClass = 'stock-low';
+                    stockText = `Low Stock (${p.stock} left)`;
+                }
+                
+                // Get image URL
+                let imageHtml = '';
+                if (p.image && p.image !== '') {
+                    imageHtml = `<img src="../${p.image}" alt="${escapeHtml(p.name)}" onerror="this.style.display='none'; this.parentElement.innerHTML='<i class=\'fas fa-box\'></i>';">`;
+                } else {
+                    // Try to find image by product ID
+                    const imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'jfif'];
+                    let imageSet = false;
+                    for (let ext of imageExtensions) {
+                        const imgPath = `../uploads/products/${p.id}.${ext}`;
+                        imageHtml = `<img src="${imgPath}" alt="${escapeHtml(p.name)}" onerror="this.style.display='none'; this.parentElement.innerHTML='<i class=\'fas fa-box\'></i>';">`;
+                        imageSet = true;
+                        break;
+                    }
+                    if (!imageSet) {
+                        imageHtml = '<i class="fas fa-box"></i>';
+                    }
+                }
+                
+                let cardClass = '';
+                let tagHtml = '';
+                if(isCritical) {
+                    cardClass = 'critical-stock';
+                    tagHtml = '<div class="low-stock-tag critical-tag"><i class="fas fa-times-circle"></i> OUT OF STOCK</div>';
+                } else if(isLowStock) {
+                    cardClass = 'low-stock';
+                    tagHtml = '<div class="low-stock-tag"><i class="fas fa-exclamation-triangle"></i> LOW STOCK</div>';
+                }
+                
+                return `
+                    <div class="product-card ${cardClass}">
+                        ${tagHtml}
+                        <div class="product-image">
+                            ${imageHtml}
+                        </div>
+                        <div class="product-info">
+                            <div class="product-name">${escapeHtml(p.name || '-')}</div>
+                            <div class="product-category"><i class="fas fa-tag"></i> ${escapeHtml(p.category_name || 'Uncategorized')}</div>
+                            <div class="product-price">₱${parseFloat(p.price).toLocaleString()}</div>
+                            <div class="product-stock">
+                                <span>Stock: ${p.stock} units</span>
+                                <span class="stock-badge ${stockClass}">${stockText}</span>
+                            </div>
+                            <div style="font-size: 11px; color: #666; margin-top: 5px;">
+                                ⚠️ Reorder when stock reaches ${LOW_STOCK_THRESHOLD} units or below
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        // Load Today's Sales
         function loadTodaySales() {
             fetch('../api/sales.php?period=today')
                 .then(res => res.json())
@@ -137,49 +300,27 @@ requireRole('admin');
                 });
         }
         
-        // Add Cashier
-        document.getElementById('addCashierForm').addEventListener('submit', function(e) {
-            e.preventDefault();
-            fetch('../api/add/add_cashier.php', {
-                method: 'POST',
-                body: JSON.stringify({
-                    username: document.getElementById('username').value,
-                    email: document.getElementById('email').value,
-                    full_name: document.getElementById('full_name').value,
-                    password: document.getElementById('password').value
-                }),
-                headers: {'Content-Type': 'application/json'}
-            }).then(() => {
-                closeModal();
-                loadCashiers();
-                document.getElementById('addCashierForm').reset();
-            }).catch(error => console.error('Error adding cashier:', error));
-        });
-        
-        // Delete Cashier
-        function deleteCashier(id) {
-            if(confirm('Delete this cashier?')) {
-                fetch('../api/delete/delete_cashier.php', {
-                    method: 'POST',
-                    body: JSON.stringify({id: id}),
-                    headers: {'Content-Type': 'application/json'}
-                }).then(() => loadCashiers())
-                .catch(error => console.error('Error deleting cashier:', error));
-            }
+        function escapeHtml(text) {
+            if(!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
         }
         
-        function openModal() { 
-            document.getElementById('addModal').style.display = 'flex'; 
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('mobile-open');
         }
         
-        function closeModal() { 
-            document.getElementById('addModal').style.display = 'none'; 
-        }
-        
-        // Initialize all dashboard data
-        loadCashiers();
-        loadTotalProducts();
+        // Auto-refresh every 30 seconds
+        loadCategories();
+        loadProducts();
         loadTodaySales();
+        
+        setInterval(() => {
+            loadProducts();
+            loadTodaySales();
+        }, 30000);
     </script>
 </body>
 </html>
