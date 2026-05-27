@@ -1,7 +1,7 @@
 <?php
 header('Content-Type: application/json');
-error_reporting(0);
-ini_set('display_errors', 0);
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -19,19 +19,22 @@ $sql = "SELECT p.*, c.name as category_name
 $result = $conn->query($sql);
 
 $products = [];
+$upload_folder = $_SERVER['DOCUMENT_ROOT'] . '/3rj/uploads/products/';
+
 while ($row = $result->fetch_assoc()) {
-    // Make sure image path is correct for display
-    if ($row['image'] && !empty($row['image'])) {
-        // Remove any duplicate paths
-        $image = $row['image'];
-        // If image path starts with '../', remove it for display
-        $image = str_replace('../', '', $image);
-        // If image path doesn't start with 'uploads/', add it
-        if (strpos($image, 'uploads/') !== 0) {
-            $image = 'uploads/products/' . basename($image);
+    $image_found = null;
+    
+    // Look for image with product ID as filename (e.g., 8.jpg, 8.png, 8.jfif)
+    $allowed_extensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'jfif'];
+    foreach ($allowed_extensions as $ext) {
+        $image_path = $upload_folder . $row['id'] . '.' . $ext;
+        if (file_exists($image_path)) {
+            $image_found = 'uploads/products/' . $row['id'] . '.' . $ext;
+            break;
         }
-        $row['image'] = $image;
     }
+    
+    $row['image'] = $image_found;
     $products[] = $row;
 }
 

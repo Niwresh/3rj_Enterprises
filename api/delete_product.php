@@ -31,21 +31,17 @@ if (!$conn) {
     exit();
 }
 
-// Get image path to delete file
-$img_sql = "SELECT image FROM products WHERE id = ?";
-$img_stmt = $conn->prepare($img_sql);
-if ($img_stmt) {
-    $img_stmt->bind_param("i", $id);
-    $img_stmt->execute();
-    $img_result = $img_stmt->get_result();
-    if ($img_row = $img_result->fetch_assoc()) {
-        if ($img_row['image'] && file_exists('../' . $img_row['image'])) {
-            unlink('../' . $img_row['image']);
-        }
+// Delete image files for this product
+$upload_dir = $_SERVER['DOCUMENT_ROOT'] . '/3rj/uploads/products/';
+$image_extensions = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+foreach ($image_extensions as $ext) {
+    $image_path = $upload_dir . $id . '.' . $ext;
+    if (file_exists($image_path)) {
+        unlink($image_path);
     }
-    $img_stmt->close();
 }
 
+// Delete the product from database
 $sql = "DELETE FROM products WHERE id = ?";
 $stmt = $conn->prepare($sql);
 if (!$stmt) {
@@ -58,7 +54,7 @@ $stmt->bind_param("i", $id);
 
 if ($stmt->execute()) {
     $response['success'] = true;
-    $response['message'] = 'Product deleted successfully';
+    $response['message'] = 'Product and its image deleted successfully';
 } else {
     $response['message'] = 'Database error: ' . $stmt->error;
 }

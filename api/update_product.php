@@ -39,57 +39,28 @@ if (!file_exists($upload_dir)) {
     mkdir($upload_dir, 0777, true);
 }
 
-// Handle image upload
-$image_path = null;
+// Handle image upload - delete old and save new
 if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
-    $file_name = $_FILES['image']['name'];
-    $file_tmp = $_FILES['image']['tmp_name'];
-    $file_size = $_FILES['image']['size'];
+    $file_extension = strtolower(pathinfo($_FILES['image']['name'], PATHINFO_EXTENSION));
+    $allowed = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'jfif'];
     
-    $file_extension = strtolower(pathinfo($file_name, PATHINFO_EXTENSION));
-    
-    // Check MIME type
-    $finfo = finfo_open(FILEINFO_MIME_TYPE);
-    $mime_type = finfo_file($finfo, $file_tmp);
-    finfo_close($finfo);
-    
-    $allowed_extensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'jfif', 'bmp', 'svg'];
-    $allowed_mimes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/bmp', 'image/svg+xml'];
-    
-    if ($file_size > 5 * 1024 * 1024) {
-        $response['message'] = 'Image file is too large. Maximum size is 5MB.';
-        echo json_encode($response);
-        exit();
-    }
-    
-    if (in_array($file_extension, $allowed_extensions) || in_array($mime_type, $allowed_mimes)) {
-        // Delete old image
-        $old_img = $conn->prepare("SELECT image FROM products WHERE id = ?");
-        if ($old_img) {
-            $old_img->bind_param("i", $id);
-            $old_img->execute();
-            $old_result = $old_img->get_result();
-            if ($old_row = $old_result->fetch_assoc()) {
-                if ($old_row['image']) {
-                    $old_path = $_SERVER['DOCUMENT_ROOT'] . '/3rj/' . $old_row['image'];
-                    if (file_exists($old_path)) {
-                        unlink($old_path);
-                    }
-                }
+    if (in_array($file_extension, $allowed)) {
+        // Delete old image files for this product
+        $allowed_extensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'jfif'];
+        foreach ($allowed_extensions as $ext) {
+            $old_path = $upload_dir . $id . '.' . $ext;
+            if (file_exists($old_path)) {
+                unlink($old_path);
             }
-            $old_img->close();
         }
         
-        $filename = time() . '_' . uniqid() . '.' . $file_extension;
+        // Save new image with product ID as filename
+        $filename = $id . '.' . $file_extension;
         $destination = $upload_dir . $filename;
         
-        if (move_uploaded_file($file_tmp, $destination)) {
-            $image_path = 'uploads/products/' . $filename;
+        if (move_uploaded_file($_FILES['image']['tmp_name'], $destination)) {
+            $response['message'] = 'Image updated successfully';
         }
-    } else {
-        $response['message'] = 'Invalid image type. Allowed: JPG, JPEG, PNG, GIF, WEBP';
-        echo json_encode($response);
-        exit();
     }
 }
 
@@ -106,25 +77,9 @@ if (empty($name) || $price <= 0) {
     exit();
 }
 
-if ($image_path) {
-    $sql = "UPDATE products SET name = ?, category_id = ?, description = ?, price = ?, stock = ?, min_stock = ?, image = ? WHERE id = ?";
-    $stmt = $conn->prepare($sql);
-    if ($stmt) {
-        $stmt->bind_param("sisdiii", $name, $category_id, $description, $price, $stock, $min_stock, $image_path, $id);
-    }
-} else {
-    $sql = "UPDATE products SET name = ?, category_id = ?, description = ?, price = ?, stock = ?, min_stock = ? WHERE id = ?";
-    $stmt = $conn->prepare($sql);
-    if ($stmt) {
-        $stmt->bind_param("sisdiii", $name, $category_id, $description, $price, $stock, $min_stock, $id);
-    }
-}
-
-if (!$stmt) {
-    $response['message'] = 'Prepare failed: ' . $conn->error;
-    echo json_encode($response);
-    exit();
-}
+$sql = "UPDATE products SET name = ?, category_id = ?, description = ?, price = ?, stock = ?, min_stock = ? WHERE id = ?";
+$stmt = $conn->prepare($sql);
+$stmt->bind_param("sisdiii", $name, $category_id, $description, $price, $stock, $min_stock, $id);
 
 if ($stmt->execute()) {
     $response['success'] = true;

@@ -291,18 +291,11 @@ requireRole('admin');
         return;
     }
     tbody.innerHTML = products.map(p => {
-        // Fix image path for display
         let imageHtml = '';
         if (p.image && p.image !== '') {
-            // Clean up the image path
-            let imgPath = p.image;
-            if (imgPath.startsWith('../')) {
-                imgPath = imgPath.substring(3);
-            }
-            if (!imgPath.startsWith('uploads/') && !imgPath.startsWith('/uploads/')) {
-                imgPath = 'uploads/products/' + imgPath.split('/').pop();
-            }
-            imageHtml = `<img src="../${imgPath}" style="width:50px;height:50px;object-fit:cover;border-radius:5px;" onerror="this.src='../uploads/products/placeholder.png'; this.onerror=null;">`;
+            // Use the exact path returned from API
+            imageHtml = `<img src="../${p.image}" style="width:50px;height:50px;object-fit:cover;border-radius:5px;" 
+                         onerror="this.style.display='none'; this.parentElement.innerHTML='<i class=\'fas fa-box\' style=\'font-size:24px;color:#ccc;\'></i>';">`;
         } else {
             imageHtml = '<i class="fas fa-box" style="font-size:24px;color:#ccc;"></i>';
         }
@@ -318,10 +311,11 @@ requireRole('admin');
                     <button class="btn-warning btn-sm" onclick="editProduct(${p.id})"><i class="fas fa-edit"></i></button>
                     <button class="btn-danger btn-sm" onclick="deleteProduct(${p.id})"><i class="fas fa-trash"></i></button>
                 </td>
-            </table>
+            </tr>
         `;
     }).join('');
 }
+
         function renderGridView(products) {
     let grid = document.getElementById('productsGridBody');
     if(products.length === 0) {
