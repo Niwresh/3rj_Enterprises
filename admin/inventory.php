@@ -280,77 +280,85 @@ requireRole('admin');
                 })
                 .catch(error => {
                     console.error('Error loading products:', error);
-                    document.getElementById('productsTableBody').innerHTML = '<tr><td colspan="7" style="text-align:center; padding:40px;">Error loading products. Please check the API.堆堆';
+                    document.getElementById('productsTableBody').innerHTML = '<tr><td colspan="7" style="text-align:center; padding:40px;">Error loading products. Please check the API.</td></tr>';
                 });
         }
         
         function renderTableView(products) {
-            let tbody = document.getElementById('productsTableBody');
-            if(products.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:40px;">No products found. Click "Add New Product" to get started!</td></tr>';
-                return;
+    let tbody = document.getElementById('productsTableBody');
+    if(products.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:40px;">No products found. Click "Add New Product" to get started!</td></tr>';
+        return;
+    }
+    tbody.innerHTML = products.map(p => {
+        // Fix image path for display
+        let imageHtml = '';
+        if (p.image && p.image !== '') {
+            // Clean up the image path
+            let imgPath = p.image;
+            if (imgPath.startsWith('../')) {
+                imgPath = imgPath.substring(3);
             }
-            tbody.innerHTML = products.map(p => {
-                let imageHtml = '';
-                if (p.image && p.image !== '') {
-                    // Get just the filename from the path
-                    let filename = p.image.split('/').pop();
-                    // Build the correct relative path
-                    let imgPath = '../uploads/products/' + filename;
-                    imageHtml = `<img src="${imgPath}" style="width:50px;height:50px;object-fit:cover;border-radius:5px;" onerror="this.style.display='none'; this.parentElement.innerHTML='<i class=\'fas fa-box\' style=\'font-size:24px;color:#ccc;\'></i>';">`;
-                } else {
-                    imageHtml = '<i class="fas fa-box" style="font-size:24px;color:#ccc;"></i>';
-                }
-                return `
-                    <tr>
-                        <td><div style="width:50px;height:50px;display:flex;align-items:center;justify-content:center;background:#f0f0f0;border-radius:8px;">${imageHtml}</div>
-                        <td><strong>${escapeHtml(p.name || '-')}</strong>
-                        <td>${escapeHtml(p.category_name || '-')}
-                        <td>₱${parseFloat(p.price).toLocaleString()}
-                        <td>${p.stock}
-                        <td><span class="status-badge status-active">Active</span>
-                        <td>
-                            <button class="btn-warning btn-sm" onclick="editProduct(${p.id})"><i class="fas fa-edit"></i></button>
-                            <button class="btn-danger btn-sm" onclick="deleteProduct(${p.id})"><i class="fas fa-trash"></i></button>
-                        </td>
-                    </table>
-                `;
-            }).join('');
+            if (!imgPath.startsWith('uploads/') && !imgPath.startsWith('/uploads/')) {
+                imgPath = 'uploads/products/' + imgPath.split('/').pop();
+            }
+            imageHtml = `<img src="../${imgPath}" style="width:50px;height:50px;object-fit:cover;border-radius:5px;" onerror="this.src='../uploads/products/placeholder.png'; this.onerror=null;">`;
+        } else {
+            imageHtml = '<i class="fas fa-box" style="font-size:24px;color:#ccc;"></i>';
         }
-        
+        return `
+            <tr>
+                <td><div style="width:50px;height:50px;display:flex;align-items:center;justify-content:center;background:#f0f0f0;border-radius:8px;">${imageHtml}</div>
+                <td><strong>${escapeHtml(p.name || '-')}</strong>
+                <td>${escapeHtml(p.category_name || '-')}
+                <td>₱${parseFloat(p.price).toLocaleString()}
+                <td>${p.stock}
+                <td><span class="status-badge status-active">Active</span>
+                <td>
+                    <button class="btn-warning btn-sm" onclick="editProduct(${p.id})"><i class="fas fa-edit"></i></button>
+                    <button class="btn-danger btn-sm" onclick="deleteProduct(${p.id})"><i class="fas fa-trash"></i></button>
+                </td>
+            </table>
+        `;
+    }).join('');
+}
         function renderGridView(products) {
-            let grid = document.getElementById('productsGridBody');
-            if(products.length === 0) {
-                grid.innerHTML = '<div style="text-align:center; padding:40px;">No products found. Click "Add New Product" to get started!</div>';
-                return;
+    let grid = document.getElementById('productsGridBody');
+    if(products.length === 0) {
+        grid.innerHTML = '<div style="text-align:center; padding:40px;">No products found. Click "Add New Product" to get started!</div>';
+        return;
+    }
+    grid.innerHTML = products.map(p => {
+        let imageHtml = '';
+        if (p.image && p.image !== '') {
+            let imgPath = p.image;
+            if (imgPath.startsWith('../')) {
+                imgPath = imgPath.substring(3);
             }
-            grid.innerHTML = products.map(p => {
-                let imageHtml = '';
-                if (p.image && p.image !== '') {
-                    let filename = p.image.split('/').pop();
-                    let imgPath = '../uploads/products/' + filename;
-                    imageHtml = `<img src="${imgPath}" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none'; this.parentElement.innerHTML='<i class=\'fas fa-box\'></i>';">`;
-                } else {
-                    imageHtml = '<i class="fas fa-box"></i>';
-                }
-                return `
-                    <div class="product-card">
-                        <div class="product-image">
-                            ${imageHtml}
-                        </div>
-                        <h3>${escapeHtml(p.name || '-')}</h3>
-                        <div><small>${escapeHtml(p.category_name || '-')}</small></div>
-                        <div class="product-price">₱${parseFloat(p.price).toLocaleString()}</div>
-                        <div class="product-stock">Stock: ${p.stock} units</div>
-                        <div style="margin-top:10px; display:flex; gap:5px;">
-                            <button class="btn-warning btn-sm" onclick="editProduct(${p.id})" style="flex:1;"><i class="fas fa-edit"></i> Edit</button>
-                            <button class="btn-danger btn-sm" onclick="deleteProduct(${p.id})" style="flex:1;"><i class="fas fa-trash"></i> Delete</button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
+            if (!imgPath.startsWith('uploads/') && !imgPath.startsWith('/uploads/')) {
+                imgPath = 'uploads/products/' + imgPath.split('/').pop();
+            }
+            imageHtml = `<img src="../${imgPath}" style="width:100%;height:100%;object-fit:cover;" onerror="this.src='../uploads/products/placeholder.png'; this.parentElement.innerHTML='<i class=\'fas fa-box\'></i>';">`;
+        } else {
+            imageHtml = '<i class="fas fa-box"></i>';
         }
-        
+        return `
+            <div class="product-card">
+                <div class="product-image">
+                    ${imageHtml}
+                </div>
+                <h3>${escapeHtml(p.name || '-')}</h3>
+                <div><small>${escapeHtml(p.category_name || '-')}</small></div>
+                <div class="product-price">₱${parseFloat(p.price).toLocaleString()}</div>
+                <div class="product-stock">Stock: ${p.stock} units</div>
+                <div style="margin-top:10px; display:flex; gap:5px;">
+                    <button class="btn-warning btn-sm" onclick="editProduct(${p.id})" style="flex:1;"><i class="fas fa-edit"></i> Edit</button>
+                    <button class="btn-danger btn-sm" onclick="deleteProduct(${p.id})" style="flex:1;"><i class="fas fa-trash"></i> Delete</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
         function toggleView(view) {
             currentView = view;
             let tableView = document.getElementById('tableView');
@@ -473,17 +481,17 @@ requireRole('admin');
                 .then(data => {
                     let tbody = document.getElementById('categoryListBody');
                     if(data.length === 0) {
-                        tbody.innerHTML = '<tr><td colspan="3" style="text-align:center">No categories found.堆堆';
+                        tbody.innerHTML = '<tr><td colspan="3" style="text-align:center">No categories found.</td></tr>';
                         return;
                     }
                     tbody.innerHTML = data.map(c => `
                         <tr>
-                            <td>${c.id}堆
-                            <td><strong>${escapeHtml(c.name)}</strong>堆
+                            <td>${c.id}</td>
+                            <td><strong>${escapeHtml(c.name)}</strong></td>
                             <td>
                                 <button class="btn-warning btn-sm" onclick="editCategoryItem(${c.id}, '${escapeHtml(c.name)}')"><i class="fas fa-edit"></i></button>
                                 <button class="btn-danger btn-sm" onclick="deleteCategoryItem(${c.id})"><i class="fas fa-trash"></i></button>
-                            堆
+                            </td>
                         </tr>
                     `).join('');
                 });
