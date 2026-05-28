@@ -4,7 +4,8 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-require_once __DIR__ . '../../config/databse.php';
+// Fix the typo in database path
+require_once __DIR__ . '/../config/databse.php';
 require_once __DIR__ . '/functions.php';
 
 function loginUser($usernameOrEmail, $password) {
@@ -70,10 +71,22 @@ function requireRole($role) {
         if ($_SESSION['role'] === 'admin') {
             header('Location: ../admin/admin_dashboard.php');
         } else {
-            header('Location: ../cashier_dashboard.php');
+            header('Location: ../cashier/cashier_dashboard.php');
         }
         exit();
     }
+}
+
+function getCurrentUser() {
+    if (isLoggedIn()) {
+        return [
+            'id' => $_SESSION['user_id'],
+            'username' => $_SESSION['username'],
+            'full_name' => $_SESSION['full_name'],
+            'role' => $_SESSION['role']
+        ];
+    }
+    return null;
 }
 
 function logout() {

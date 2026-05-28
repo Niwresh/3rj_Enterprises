@@ -1,7 +1,7 @@
 <?php
 header('Content-Type: application/json');
-error_reporting(0);
-ini_set('display_errors', 0);
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -66,15 +66,15 @@ $summary = $summary_result->fetch_assoc();
 
 // Get all sales with items
 $sales_sql = "SELECT s.*, 
-                     (SELECT COUNT(*) FROM sales_items WHERE sale_id = s.id) as item_count 
+                     (SELECT COUNT(*) FROM sale_items WHERE sale_id = s.id) as item_count 
               FROM sales s 
               WHERE $date_filter $search_filter
               ORDER BY s.created_at DESC";
 $sales_result = $conn->query($sales_sql);
 $sales = [];
 while ($row = $sales_result->fetch_assoc()) {
-    // Get items for this sale
-    $items_sql = "SELECT * FROM sales_items WHERE sale_id = " . $row['id'];
+    // Get items for this sale - FIXED: use sale_items not sales_items
+    $items_sql = "SELECT * FROM sale_items WHERE sale_id = " . $row['id'];
     $items_result = $conn->query($items_sql);
     $items = [];
     while ($item = $items_result->fetch_assoc()) {
@@ -85,6 +85,7 @@ while ($row = $sales_result->fetch_assoc()) {
 }
 
 echo json_encode([
+    'success' => true,
     'summary' => $summary,
     'sales' => $sales,
     'filters' => ['period' => $period, 'search' => $search]

@@ -64,9 +64,31 @@ requireRole('admin');
         th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e0e0e0; }
         th { background: #f8f9fa; font-weight: 600; color: #555; }
         
+        /* STOCK ALERT STYLES - ADDED */
+        .stock-critical-row { background-color: #ffebee !important; border-left: 4px solid #f44336; }
+        .stock-critical-row td { background-color: #ffebee; }
+        
+        .stock-low-row { background-color: #fff8e1 !important; border-left: 4px solid #ff9800; }
+        .stock-low-row td { background-color: #fff8e1; }
+        
+        .stock-badge-critical { background: #f44336; color: white; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; display: inline-block; }
+        .stock-badge-low { background: #ff9800; color: white; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; display: inline-block; }
+        .stock-badge-normal { background: #4caf50; color: white; padding: 4px 10px; border-radius: 20px; font-size: 12px; display: inline-block; }
+        /* END STOCK ALERT STYLES */
+        
         .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; margin-top: 20px; }
-        .product-card { background: #f8f9fa; border-radius: 10px; padding: 15px; transition: 0.3s; border: 1px solid #e0e0e0; }
+        .product-card { background: #f8f9fa; border-radius: 10px; padding: 15px; transition: 0.3s; border: 1px solid #e0e0e0; position: relative; }
         .product-card:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        
+        /* STOCK ALERT CARD STYLES - ADDED */
+        .product-card.stock-critical-card { background: #ffebee; border: 2px solid #f44336; }
+        .product-card.stock-low-card { background: #fff8e1; border: 2px solid #ff9800; }
+        
+        .stock-alert-ribbon { position: absolute; top: 10px; right: 10px; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: bold; color: white; }
+        .stock-alert-ribbon.critical { background: #f44336; }
+        .stock-alert-ribbon.low { background: #ff9800; }
+        /* END STOCK ALERT CARD STYLES */
+        
         .product-card .product-image { width: 100%; height: 150px; object-fit: cover; border-radius: 8px; margin-bottom: 10px; background: #e0e0e0; display: flex; align-items: center; justify-content: center; }
         .product-card .product-image i { font-size: 48px; color: #999; }
         .product-card h3 { font-size: 16px; margin-bottom: 5px; }
@@ -183,7 +205,7 @@ requireRole('admin');
                                     <tr><th>Image</th><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr>
                                 </thead>
                                 <tbody id="productsTableBody"></tbody>
-                            </table>
+                             </table>
                         </div>
                     </div>
                     
@@ -233,6 +255,7 @@ requireRole('admin');
     <script>
         let allProducts = [];
         let currentView = 'table';
+        const LOW_STOCK_THRESHOLD = 3; // ADDED: Fixed threshold for stock alerts
         
         function toggleForm() {
             let form = document.getElementById('addProductForm');
@@ -272,8 +295,11 @@ requireRole('admin');
                     document.getElementById('totalProducts').innerText = filtered.length;
                     let totalValue = filtered.reduce((s, p) => s + (parseFloat(p.price) * parseInt(p.stock)), 0);
                     document.getElementById('totalValue').innerHTML = '₱' + totalValue.toLocaleString();
-                    let lowStock = filtered.filter(p => p.stock <= (p.min_stock || 10)).length;
-                    document.getElementById('lowStockCount').innerText = lowStock;
+                    
+                    // MODIFIED: Use fixed threshold of 3 for low stock count
+                    let lowStock = filtered.filter(p => p.stock <= LOW_STOCK_THRESHOLD && p.stock > 0).length;
+                    let outOfStock = filtered.filter(p => p.stock <= 0).length;
+                    document.getElementById('lowStockCount').innerText = lowStock + outOfStock;
                     
                     renderTableView(filtered);
                     renderGridView(filtered);
@@ -284,75 +310,113 @@ requireRole('admin');
                 });
         }
         
+        // MODIFIED: Added stock alert classes to table rows
         function renderTableView(products) {
-    let tbody = document.getElementById('productsTableBody');
-    if(products.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:40px;">No products found. Click "Add New Product" to get started!</td></tr>';
-        return;
-    }
-    tbody.innerHTML = products.map(p => {
-        let imageHtml = '';
-        if (p.image && p.image !== '') {
-            // Use the exact path returned from API
-            imageHtml = `<img src="../${p.image}" style="width:50px;height:50px;object-fit:cover;border-radius:5px;" 
+            let tbody = document.getElementById('productsTableBody');
+            if(products.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:40px;">No products found. Click "Add New Product" to get started!</td></tr>';
+                return;
+            }
+            tbody.innerHTML = products.map(p => {
+                let imageHtml = '';
+                if (p.image && p.image !== '') {
+                    imageHtml = `<img src="../${p.image}" style="width:50px;height:50px;object-fit:cover;border-radius:5px;" 
                          onerror="this.style.display='none'; this.parentElement.innerHTML='<i class=\'fas fa-box\' style=\'font-size:24px;color:#ccc;\'></i>';">`;
-        } else {
-            imageHtml = '<i class="fas fa-box" style="font-size:24px;color:#ccc;"></i>';
+                } else {
+                    imageHtml = '<i class="fas fa-box" style="font-size:24px;color:#ccc;"></i>';
+                }
+                
+                // ADDED: Determine stock alert class and badge
+                let isOutOfStock = p.stock <= 0;
+                let isLowStock = p.stock <= LOW_STOCK_THRESHOLD && p.stock > 0;
+                let rowClass = '';
+                let stockBadgeHtml = '';
+                
+                if(isOutOfStock) {
+                    rowClass = 'stock-critical-row';
+                    stockBadgeHtml = '<span class="stock-badge-critical"><i class="fas fa-times-circle"></i> OUT OF STOCK</span>';
+                } else if(isLowStock) {
+                    rowClass = 'stock-low-row';
+                    stockBadgeHtml = `<span class="stock-badge-low"><i class="fas fa-exclamation-triangle"></i> LOW STOCK (${p.stock} left)</span>`;
+                } else {
+                    stockBadgeHtml = `<span class="stock-badge-normal"><i class="fas fa-check-circle"></i> In Stock</span>`;
+                }
+                
+                return `
+                    <tr class="${rowClass}">
+                        <td><div style="width:50px;height:50px;display:flex;align-items:center;justify-content:center;background:#f0f0f0;border-radius:8px;">${imageHtml}</div></td>
+                        <td><strong>${escapeHtml(p.name || '-')}</strong></td>
+                        <td>${escapeHtml(p.category_name || '-')}</td>
+                        <td>₱${parseFloat(p.price).toLocaleString()}</td>
+                        <td>${p.stock}</td>
+                        <td>${stockBadgeHtml}</td>
+                        <td>
+                            <button class="btn-warning btn-sm" onclick="editProduct(${p.id})"><i class="fas fa-edit"></i></button>
+                            <button class="btn-danger btn-sm" onclick="deleteProduct(${p.id})"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
         }
-        return `
-            <tr>
-                <td><div style="width:50px;height:50px;display:flex;align-items:center;justify-content:center;background:#f0f0f0;border-radius:8px;">${imageHtml}</div>
-                <td><strong>${escapeHtml(p.name || '-')}</strong>
-                <td>${escapeHtml(p.category_name || '-')}
-                <td>₱${parseFloat(p.price).toLocaleString()}
-                <td>${p.stock}
-                <td><span class="status-badge status-active">Active</span>
-                <td>
-                    <button class="btn-warning btn-sm" onclick="editProduct(${p.id})"><i class="fas fa-edit"></i></button>
-                    <button class="btn-danger btn-sm" onclick="deleteProduct(${p.id})"><i class="fas fa-trash"></i></button>
-                </td>
-            </tr>
-        `;
-    }).join('');
-}
-
+        
+        // MODIFIED: Added stock alert classes to grid cards
         function renderGridView(products) {
-    let grid = document.getElementById('productsGridBody');
-    if(products.length === 0) {
-        grid.innerHTML = '<div style="text-align:center; padding:40px;">No products found. Click "Add New Product" to get started!</div>';
-        return;
-    }
-    grid.innerHTML = products.map(p => {
-        let imageHtml = '';
-        if (p.image && p.image !== '') {
-            let imgPath = p.image;
-            if (imgPath.startsWith('../')) {
-                imgPath = imgPath.substring(3);
+            let grid = document.getElementById('productsGridBody');
+            if(products.length === 0) {
+                grid.innerHTML = '<div style="text-align:center; padding:40px;">No products found. Click "Add New Product" to get started!</div>';
+                return;
             }
-            if (!imgPath.startsWith('uploads/') && !imgPath.startsWith('/uploads/')) {
-                imgPath = 'uploads/products/' + imgPath.split('/').pop();
-            }
-            imageHtml = `<img src="../${imgPath}" style="width:100%;height:100%;object-fit:cover;" onerror="this.src='../uploads/products/placeholder.png'; this.parentElement.innerHTML='<i class=\'fas fa-box\'></i>';">`;
-        } else {
-            imageHtml = '<i class="fas fa-box"></i>';
+            grid.innerHTML = products.map(p => {
+                let imageHtml = '';
+                if (p.image && p.image !== '') {
+                    let imgPath = p.image;
+                    if (imgPath.startsWith('../')) {
+                        imgPath = imgPath.substring(3);
+                    }
+                    if (!imgPath.startsWith('uploads/') && !imgPath.startsWith('/uploads/')) {
+                        imgPath = 'uploads/products/' + imgPath.split('/').pop();
+                    }
+                    imageHtml = `<img src="../${imgPath}" style="width:100%;height:100%;object-fit:cover;" onerror="this.src='../uploads/products/placeholder.png'; this.parentElement.innerHTML='<i class=\'fas fa-box\'></i>';">`;
+                } else {
+                    imageHtml = '<i class="fas fa-box"></i>';
+                }
+                
+                // ADDED: Determine stock alert classes for cards
+                let isOutOfStock = p.stock <= 0;
+                let isLowStock = p.stock <= LOW_STOCK_THRESHOLD && p.stock > 0;
+                let cardClass = '';
+                let ribbonHtml = '';
+                
+                if(isOutOfStock) {
+                    cardClass = 'stock-critical-card';
+                    ribbonHtml = '<div class="stock-alert-ribbon critical"><i class="fas fa-times-circle"></i> OUT OF STOCK</div>';
+                } else if(isLowStock) {
+                    cardClass = 'stock-low-card';
+                    ribbonHtml = `<div class="stock-alert-ribbon low"><i class="fas fa-exclamation-triangle"></i> LOW STOCK</div>`;
+                }
+                
+                // ADDED: Stock text color indicator
+                let stockTextColor = isOutOfStock ? 'color: #f44336; font-weight: bold;' : (isLowStock ? 'color: #ff9800; font-weight: bold;' : 'color: #666;');
+                
+                return `
+                    <div class="product-card ${cardClass}">
+                        ${ribbonHtml}
+                        <div class="product-image">
+                            ${imageHtml}
+                        </div>
+                        <h3>${escapeHtml(p.name || '-')}</h3>
+                        <div><small>${escapeHtml(p.category_name || '-')}</small></div>
+                        <div class="product-price">₱${parseFloat(p.price).toLocaleString()}</div>
+                        <div class="product-stock" style="${stockTextColor}">Stock: ${p.stock} units ${isLowStock ? '- RUNNING LOW!' : ''} ${isOutOfStock ? '- OUT OF STOCK!' : ''}</div>
+                        <div style="margin-top:10px; display:flex; gap:5px;">
+                            <button class="btn-warning btn-sm" onclick="editProduct(${p.id})" style="flex:1;"><i class="fas fa-edit"></i> Edit</button>
+                            <button class="btn-danger btn-sm" onclick="deleteProduct(${p.id})" style="flex:1;"><i class="fas fa-trash"></i> Delete</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
         }
-        return `
-            <div class="product-card">
-                <div class="product-image">
-                    ${imageHtml}
-                </div>
-                <h3>${escapeHtml(p.name || '-')}</h3>
-                <div><small>${escapeHtml(p.category_name || '-')}</small></div>
-                <div class="product-price">₱${parseFloat(p.price).toLocaleString()}</div>
-                <div class="product-stock">Stock: ${p.stock} units</div>
-                <div style="margin-top:10px; display:flex; gap:5px;">
-                    <button class="btn-warning btn-sm" onclick="editProduct(${p.id})" style="flex:1;"><i class="fas fa-edit"></i> Edit</button>
-                    <button class="btn-danger btn-sm" onclick="deleteProduct(${p.id})" style="flex:1;"><i class="fas fa-trash"></i> Delete</button>
-                </div>
-            </div>
-        `;
-    }).join('');
-}
+        
         function toggleView(view) {
             currentView = view;
             let tableView = document.getElementById('tableView');

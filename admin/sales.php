@@ -319,7 +319,7 @@ requireRole('admin');
         
         function deleteInvoice() {
             if (confirm('Are you sure you want to delete this invoice? This action cannot be undone.')) {
-                fetch('../api/delete/delete_sale.php', {
+                fetch('../api/delete_sale.php', {
                     method: 'POST',
                     body: JSON.stringify({id: currentInvoiceId}),
                     headers: {'Content-Type': 'application/json'}

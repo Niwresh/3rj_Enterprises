@@ -71,6 +71,10 @@ requireRole('admin');
         .section-title { margin-bottom: 20px; color: #333; border-left: 4px solid #667eea; padding-left: 15px; }
         
         @media (max-width: 768px) { .main-content { margin-left: 0; } .hamburger { display: block; } .products-grid { grid-template-columns: 1fr; } }
+        
+        /* Alert Banner */
+        .alert-banner { background: #ff9800; color: white; padding: 10px 20px; border-radius: 8px; margin-bottom: 20px; display: none; }
+        .alert-banner.show { display: block; }
     </style>
 </head>
 <body>
@@ -93,6 +97,12 @@ requireRole('admin');
                 <div class="welcome-card">
                     <h1>Welcome to Admin Dashboard</h1>
                     <p>Inventory Monitoring & Stock Management System</p>
+                </div>
+                
+                <!-- Alert Banner for Low Stock -->
+                <div id="alertBanner" class="alert-banner">
+                    <i class="fas fa-exclamation-triangle"></i> 
+                    <span id="alertMessage"></span>
                 </div>
                 
                 <!-- Statistics Cards -->
@@ -137,25 +147,30 @@ requireRole('admin');
     </div>
     
     <script>
-        // LOW STOCK THRESHOLD - SET TO 3 UNITS
-        const LOW_STOCK_THRESHOLD = 3;
-        
         let allProducts = [];
+        const LOW_STOCK_THRESHOLD = 3; // FIXED: Set threshold to 3 units
         
         // Load categories for filter
         function loadCategories() {
             fetch('../api/categories.php')
-                .then(res => res.json())
+                .then(response => {
+                    if (!response.ok) throw new Error('HTTP ' + response.status);
+                    return response.json();
+                })
                 .then(data => {
                     const filter = document.getElementById('categoryFilter');
                     filter.innerHTML = '<option value="">All Categories</option>';
-                    data.forEach(cat => {
-                        if(cat.status === 'active') {
-                            filter.innerHTML += `<option value="${cat.id}">${escapeHtml(cat.name)}</option>`;
-                        }
-                    });
+                    if (Array.isArray(data)) {
+                        data.forEach(cat => {
+                            if(cat.status === 'active') {
+                                filter.innerHTML += `<option value="${cat.id}">${escapeHtml(cat.name)}</option>`;
+                            }
+                        });
+                    }
                 })
-                .catch(error => console.error('Error loading categories:', error));
+                .catch(error => {
+                    console.error('Error loading categories:', error);
+                });
         }
         
         // Load products and sort by stock (lowest first)
@@ -164,21 +179,29 @@ requireRole('admin');
             const categoryId = document.getElementById('categoryFilter').value;
             
             fetch('../api/products.php')
-                .then(res => res.json())
+                .then(response => {
+                    if (!response.ok) throw new Error('HTTP ' + response.status);
+                    return response.json();
+                })
                 .then(data => {
-                    // Filter products
+                    if (data.error) {
+                        console.error('API Error:', data.error);
+                        document.getElementById('productsGrid').innerHTML = '<div style="text-align:center; padding:40px; color:red;">Error: ' + data.error + '</div>';
+                        return;
+                    }
+                    
+                    // Filter products (only show active products)
                     let filtered = data.filter(p => 
+                        p.status === 'active' &&
                         p.name?.toLowerCase().includes(searchTerm) &&
                         (!categoryId || p.category_id == categoryId)
                     );
                     
                     // Sort by stock quantity (lowest first)
                     filtered.sort((a, b) => {
-                        // First by stock quantity (lowest first)
                         if (a.stock !== b.stock) {
                             return a.stock - b.stock;
                         }
-                        // If stock is same, sort by name
                         return (a.name || '').localeCompare(b.name || '');
                     });
                     
@@ -192,7 +215,7 @@ requireRole('admin');
                 })
                 .catch(error => {
                     console.error('Error loading products:', error);
-                    document.getElementById('productsGrid').innerHTML = '<div style="text-align:center; padding:40px;">Error loading products</div>';
+                    document.getElementById('productsGrid').innerHTML = '<div style="text-align:center; padding:40px; color:red;">Error loading products. Please refresh the page.</div>';
                 });
         }
         
@@ -204,10 +227,27 @@ requireRole('admin');
             const totalValue = products.reduce((sum, p) => sum + (parseFloat(p.price) * parseInt(p.stock)), 0);
             document.getElementById('totalStockValue').innerHTML = '₱' + totalValue.toLocaleString();
             
-            // Low stock count using the 3-unit threshold
-            const lowStockCount = products.filter(p => p.stock <= LOW_STOCK_THRESHOLD && p.stock > 0).length;
+            // FIXED: Low stock count using threshold of 3 (not min_stock from database)
+            const lowStockItems = products.filter(p => {
+                return p.stock <= LOW_STOCK_THRESHOLD && p.stock > 0;
+            });
             const outOfStockCount = products.filter(p => p.stock <= 0).length;
-            document.getElementById('lowStockCount').innerText = lowStockCount + outOfStockCount;
+            const totalLowStock = lowStockItems.length + outOfStockCount;
+            document.getElementById('lowStockCount').innerText = totalLowStock;
+            
+            // Show alert banner if there are low stock items
+            if (totalLowStock > 0) {
+                const alertBanner = document.getElementById('alertBanner');
+                const alertMessage = document.getElementById('alertMessage');
+                if (lowStockItems.length > 0) {
+                    alertMessage.innerHTML = `${lowStockItems.length} product(s) are running low on stock (${LOW_STOCK_THRESHOLD} units or below)! Please reorder soon.`;
+                } else if (outOfStockCount > 0) {
+                    alertMessage.innerHTML = `${outOfStockCount} product(s) are out of stock! Please restock immediately.`;
+                }
+                alertBanner.classList.add('show');
+            } else {
+                document.getElementById('alertBanner').classList.remove('show');
+            }
         }
         
         function renderProductsGrid(products) {
@@ -219,7 +259,7 @@ requireRole('admin');
             }
             
             grid.innerHTML = products.map(p => {
-                // Use the 3-unit threshold for low stock detection
+                // FIXED: Use threshold of 3 for low stock detection
                 const isLowStock = p.stock <= LOW_STOCK_THRESHOLD && p.stock > 0;
                 const isCritical = p.stock <= 0;
                 
@@ -231,7 +271,9 @@ requireRole('admin');
                     stockText = 'Out of Stock';
                 } else if(p.stock <= LOW_STOCK_THRESHOLD) {
                     stockClass = 'stock-low';
-                    stockText = `Low Stock (${p.stock} left)`;
+                    stockText = `LOW STOCK (${p.stock} left)`;
+                } else {
+                    stockText = `In Stock (${p.stock} units)`;
                 }
                 
                 // Get image URL
@@ -239,18 +281,7 @@ requireRole('admin');
                 if (p.image && p.image !== '') {
                     imageHtml = `<img src="../${p.image}" alt="${escapeHtml(p.name)}" onerror="this.style.display='none'; this.parentElement.innerHTML='<i class=\'fas fa-box\'></i>';">`;
                 } else {
-                    // Try to find image by product ID
-                    const imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'jfif'];
-                    let imageSet = false;
-                    for (let ext of imageExtensions) {
-                        const imgPath = `../uploads/products/${p.id}.${ext}`;
-                        imageHtml = `<img src="${imgPath}" alt="${escapeHtml(p.name)}" onerror="this.style.display='none'; this.parentElement.innerHTML='<i class=\'fas fa-box\'></i>';">`;
-                        imageSet = true;
-                        break;
-                    }
-                    if (!imageSet) {
-                        imageHtml = '<i class="fas fa-box"></i>';
-                    }
+                    imageHtml = '<i class="fas fa-box"></i>';
                 }
                 
                 let cardClass = '';
@@ -278,7 +309,7 @@ requireRole('admin');
                                 <span class="stock-badge ${stockClass}">${stockText}</span>
                             </div>
                             <div style="font-size: 11px; color: #666; margin-top: 5px;">
-                                ⚠️ Reorder when stock reaches ${LOW_STOCK_THRESHOLD} units or below
+                                ⚠️ Alert: Stock is low when it reaches ${LOW_STOCK_THRESHOLD} units or below
                             </div>
                         </div>
                     </div>
@@ -289,10 +320,17 @@ requireRole('admin');
         // Load Today's Sales
         function loadTodaySales() {
             fetch('../api/sales.php?period=today')
-                .then(res => res.json())
+                .then(response => {
+                    if (!response.ok) throw new Error('HTTP ' + response.status);
+                    return response.json();
+                })
                 .then(data => {
-                    const totalSales = data.summary?.total_sales || 0;
-                    document.getElementById('todaySales').innerHTML = '₱' + parseFloat(totalSales).toLocaleString();
+                    if (data.success && data.summary) {
+                        const totalSales = data.summary.total_sales || 0;
+                        document.getElementById('todaySales').innerHTML = '₱' + parseFloat(totalSales).toLocaleString();
+                    } else {
+                        document.getElementById('todaySales').innerHTML = '₱0';
+                    }
                 })
                 .catch(error => {
                     console.error('Error loading sales:', error);
@@ -312,11 +350,12 @@ requireRole('admin');
             sidebar.classList.toggle('mobile-open');
         }
         
-        // Auto-refresh every 30 seconds
+        // Initialize dashboard
         loadCategories();
         loadProducts();
         loadTodaySales();
         
+        // Auto-refresh every 30 seconds to sync with POS
         setInterval(() => {
             loadProducts();
             loadTodaySales();
