@@ -8,74 +8,10 @@ requireRole('admin');
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Dashboard - 3RJ's Auto Trading</title>
+    <link rel="stylesheet" href="../assests/css/admin.css">
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Poppins', sans-serif; background: #f5f7fa; overflow-x: hidden; }
-        
-        .main-content { margin-left: 280px; transition: all 0.3s ease; min-height: 100vh; }
-        .top-navbar { background: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 999; }
-        .hamburger { background: none; border: none; font-size: 24px; cursor: pointer; color: #1e3c72; display: none; }
-        .user-info { display: flex; align-items: center; gap: 20px; }
-        .user-info span { color: #333; font-weight: 500; }
-        .logout-btn { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 8px 20px; border-radius: 8px; color: white; text-decoration: none; transition: 0.3s; }
-        .logout-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(102,126,234,0.4); }
-        
-        .content-area { padding: 30px; }
-        .container { max-width: 1400px; margin: 0 auto; }
-        
-        /* Stats Cards */
-        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
-        .stat-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 15px; text-align: center; }
-        .stat-card i { font-size: 30px; margin-bottom: 10px; }
-        .stat-card h3 { font-size: 28px; margin: 10px 0; }
-        
-        /* Welcome Card */
-        .welcome-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; border-radius: 15px; margin-bottom: 30px; }
-        
-        /* Products Grid */
-        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; margin-top: 20px; }
-        
-        .product-card { background: white; border-radius: 15px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.05); transition: 0.3s; position: relative; }
-        .product-card:hover { transform: translateY(-5px); box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
-        
-        .product-card.low-stock { border: 2px solid #ff9800; background: #fff8e1; }
-        .product-card.critical-stock { border: 2px solid #f44336; background: #ffebee; }
-        
-        .product-image { width: 100%; height: 200px; object-fit: cover; background: #f0f0f0; display: flex; align-items: center; justify-content: center; }
-        .product-image i { font-size: 60px; color: #ccc; }
-        .product-image img { width: 100%; height: 100%; object-fit: cover; }
-        
-        .product-info { padding: 15px; }
-        .product-name { font-size: 16px; font-weight: 600; color: #333; margin-bottom: 5px; }
-        .product-category { font-size: 12px; color: #666; margin-bottom: 10px; }
-        .product-price { font-size: 22px; color: #f39c12; font-weight: bold; margin: 10px 0; }
-        .product-stock { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e0e0e0; }
-        
-        .stock-badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; }
-        .stock-high { background: #d4edda; color: #155724; }
-        .stock-low { background: #fff3cd; color: #856404; }
-        .stock-critical { background: #f8d7da; color: #721c24; }
-        
-        .low-stock-tag { position: absolute; top: 10px; right: 10px; background: #ff9800; color: white; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: bold; }
-        .critical-tag { background: #f44336; }
-        
-        .search-bar { margin-bottom: 20px; display: flex; gap: 10px; flex-wrap: wrap; }
-        .search-bar input { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; }
-        .search-bar select { padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; min-width: 150px; }
-        
-        .btn { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 14px; transition: 0.3s; }
-        .btn:hover { transform: translateY(-2px); }
-        
-        .section-title { margin-bottom: 20px; color: #333; border-left: 4px solid #667eea; padding-left: 15px; }
-        
-        @media (max-width: 768px) { .main-content { margin-left: 0; } .hamburger { display: block; } .products-grid { grid-template-columns: 1fr; } }
-        
-        /* Alert Banner */
-        .alert-banner { background: #ff9800; color: white; padding: 10px 20px; border-radius: 8px; margin-bottom: 20px; display: none; }
-        .alert-banner.show { display: block; }
-    </style>
+    
 </head>
 <body>
     <?php include_once 'includes/sidebar.php'; ?>

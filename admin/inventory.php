@@ -8,107 +8,10 @@ requireRole('admin');
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Inventory Management - 3RJ's Auto Trading</title>
+    <link rel="stylesheet" href="../assests/css/inventory.css">
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Poppins', sans-serif; background: #f5f7fa; overflow-x: hidden; }
-        
-        .main-content { margin-left: 280px; transition: all 0.3s ease; min-height: 100vh; }
-        .top-navbar { background: white; padding: 15px 30px; display: flex; justify-content: flex-end; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 999; }
-        .user-info { display: flex; align-items: center; gap: 20px; }
-        .user-info span { color: #333; font-weight: 500; }
-        .logout-btn { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 8px 20px; border-radius: 8px; color: white; text-decoration: none; transition: 0.3s; }
-        .content-area { padding: 30px; }
-        .container { max-width: 1400px; margin: 0 auto; }
-        
-        .action-bar { display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; }
-        .action-btn { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; transition: 0.3s; }
-        .action-btn:hover { transform: translateY(-2px); }
-        
-        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
-        .stat-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 15px; text-align: center; }
-        .stat-card i { font-size: 30px; margin-bottom: 10px; }
-        .stat-card h3 { font-size: 28px; margin: 10px 0; }
-        
-        .add-product-btn { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white; border: none; padding: 12px 25px; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: 600; margin-bottom: 20px; transition: 0.3s; }
-        .add-product-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(17, 153, 142, 0.4); }
-        
-        .form-section { background: white; border-radius: 15px; padding: 25px; margin-bottom: 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); display: none; }
-        .form-section.show { display: block; }
-        .form-section h2 { margin-bottom: 20px; color: #333; border-left: 4px solid #11998e; padding-left: 15px; }
-        .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 20px; }
-        .form-group { margin-bottom: 15px; }
-        .form-group label { font-weight: 500; display: block; margin-bottom: 5px; color: #333; }
-        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 14px; }
-        .form-group input:focus, .form-group select:focus { outline: none; border-color: #11998e; }
-        
-        .btn { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white; border: none; padding: 12px 25px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; transition: 0.3s; }
-        .btn-danger { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
-        .btn-warning { background: linear-gradient(135deg, #f39c12 0%, #e74c3c 100%); }
-        .btn-secondary { background: #666; }
-        .btn-sm { padding: 5px 10px; font-size: 12px; }
-        .close-form { background: #999; margin-left: 10px; }
-        
-        .view-toggle { margin-bottom: 20px; display: flex; gap: 10px; }
-        .toggle-btn { padding: 8px 20px; background: #e0e0e0; border: none; border-radius: 8px; cursor: pointer; transition: 0.3s; }
-        .toggle-btn.active { background: #667eea; color: white; }
-        
-        .products-section { background: white; border-radius: 15px; padding: 25px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
-        .products-section h2 { margin-bottom: 20px; color: #333; border-left: 4px solid #667eea; padding-left: 15px; }
-        
-        .search-bar { margin-bottom: 20px; display: flex; gap: 10px; flex-wrap: wrap; }
-        .search-bar input { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; }
-        
-        table { width: 100%; border-collapse: collapse; }
-        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e0e0e0; }
-        th { background: #f8f9fa; font-weight: 600; color: #555; }
-        
-        /* STOCK ALERT STYLES - ADDED */
-        .stock-critical-row { background-color: #ffebee !important; border-left: 4px solid #f44336; }
-        .stock-critical-row td { background-color: #ffebee; }
-        
-        .stock-low-row { background-color: #fff8e1 !important; border-left: 4px solid #ff9800; }
-        .stock-low-row td { background-color: #fff8e1; }
-        
-        .stock-badge-critical { background: #f44336; color: white; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; display: inline-block; }
-        .stock-badge-low { background: #ff9800; color: white; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; display: inline-block; }
-        .stock-badge-normal { background: #4caf50; color: white; padding: 4px 10px; border-radius: 20px; font-size: 12px; display: inline-block; }
-        /* END STOCK ALERT STYLES */
-        
-        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; margin-top: 20px; }
-        .product-card { background: #f8f9fa; border-radius: 10px; padding: 15px; transition: 0.3s; border: 1px solid #e0e0e0; position: relative; }
-        .product-card:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
-        
-        /* STOCK ALERT CARD STYLES - ADDED */
-        .product-card.stock-critical-card { background: #ffebee; border: 2px solid #f44336; }
-        .product-card.stock-low-card { background: #fff8e1; border: 2px solid #ff9800; }
-        
-        .stock-alert-ribbon { position: absolute; top: 10px; right: 10px; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: bold; color: white; }
-        .stock-alert-ribbon.critical { background: #f44336; }
-        .stock-alert-ribbon.low { background: #ff9800; }
-        /* END STOCK ALERT CARD STYLES */
-        
-        .product-card .product-image { width: 100%; height: 150px; object-fit: cover; border-radius: 8px; margin-bottom: 10px; background: #e0e0e0; display: flex; align-items: center; justify-content: center; }
-        .product-card .product-image i { font-size: 48px; color: #999; }
-        .product-card h3 { font-size: 16px; margin-bottom: 5px; }
-        .product-card .product-price { font-size: 20px; color: #f39c12; font-weight: bold; }
-        .product-card .product-stock { font-size: 12px; color: #666; margin-top: 5px; }
-        
-        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 2000; }
-        .modal-content { background: white; padding: 30px; border-radius: 15px; width: 90%; max-width: 600px; max-height: 80vh; overflow-y: auto; }
-        
-        .status-badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 12px; }
-        .status-active { background: #d4edda; color: #155724; }
-        
-        .table-view { display: block; }
-        .grid-view { display: none; }
-        
-        .quick-add-row { display: flex; gap: 10px; margin-top: 5px; }
-        .quick-add-btn { background: #11998e; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-size: 12px; }
-        
-        @media (max-width: 768px) { .main-content { margin-left: 0; } .form-row { grid-template-columns: 1fr; } th, td { padding: 8px; font-size: 12px; } }
-    </style>
+    
 </head>
 <body>
     <?php include_once 'includes/sidebar.php'; ?>

@@ -28,16 +28,16 @@ requireRole('admin');
         <div class="content-area">
             <div class="container">
                 <div class="report-type">
-                    <div class="report-btn active" onclick="showReport('inventory')">
+                    <div class="report-btn active" onclick="showReport('inventory', event)">
                         <i class="fas fa-boxes"></i> Inventory Report
                     </div>
-                    <div class="report-btn" onclick="showReport('products')">
+                    <div class="report-btn" onclick="showReport('products', event)">
                         <i class="fas fa-box"></i> Products List
                     </div>
-                    <div class="report-btn" onclick="showReport('categories')">
+                    <div class="report-btn" onclick="showReport('categories', event)">
                         <i class="fas fa-tags"></i> Categories
                     </div>
-                    <div class="report-btn" onclick="showReport('lowstock')">
+                    <div class="report-btn" onclick="showReport('lowstock', event)">
                         <i class="fas fa-exclamation-triangle"></i> Low Stock Alert
                     </div>
                 </div>
@@ -63,9 +63,27 @@ requireRole('admin');
     <script>
         let currentReportData = [];
         
-        function showReport(type) {
-            document.querySelectorAll('.report-btn').forEach(btn => btn.classList.remove('active'));
-            event.target.closest('.report-btn').classList.add('active');
+        // FIXED: Properly handle event parameter
+        function showReport(type, event) {
+            // Safely handle the active button styling
+            const btns = document.querySelectorAll('.report-btn');
+            btns.forEach(btn => btn.classList.remove('active'));
+            
+            // Find the clicked button and add active class
+            if (event && event.currentTarget) {
+                event.currentTarget.classList.add('active');
+            } else {
+                // Fallback: find button with matching data or text
+                btns.forEach(btn => {
+                    if (btn.textContent.includes(type) || 
+                        (type === 'inventory' && btn.textContent.includes('Inventory')) ||
+                        (type === 'products' && btn.textContent.includes('Products')) ||
+                        (type === 'categories' && btn.textContent.includes('Categories')) ||
+                        (type === 'lowstock' && btn.textContent.includes('Low Stock'))) {
+                        btn.classList.add('active');
+                    }
+                });
+            }
             
             fetch(`../api/reports.php?type=${type}`)
                 .then(res => res.json())
@@ -87,62 +105,123 @@ requireRole('admin');
                             <tbody id="reportTableBody"></tbody>
                         `;
                         document.getElementById('reportTableBody').innerHTML = data.data.map(p => `
-                            <tr><td>${p.name}</td><td>${p.category_name || '-'}</td><td>₱${p.price.toLocaleString()}</td>
-                            <td>${p.stock}</td><td>₱${(p.price * p.stock).toLocaleString()}</td>
-                            <td>${p.stock <= p.min_stock ? '<span style="color:orange;">⚠ Low Stock</span>' : '<span style="color:green;">✓ In Stock</span>'}</td>
-                        </tr>
+                            <tr>
+                                <td>${escapeHtml(p.name)}</td>
+                                <td>${escapeHtml(p.category_name || '-')}</td>
+                                <td>₱${parseFloat(p.price).toLocaleString()}</td>
+                                <td>${p.stock}</td>
+                                <td>₱${(p.price * p.stock).toLocaleString()}</td>
+                                <td>${p.stock <= p.min_stock ? '<span style="color:orange;">⚠ Low Stock</span>' : '<span style="color:green;">✓ In Stock</span>'}</td>
+                            </tr>
                         `).join('');
                     } 
                     else if (type === 'products') {
                         document.querySelector('#reportContent h2').innerHTML = '<i class="fas fa-box"></i> Products List';
                         document.getElementById('reportStats').innerHTML = `<div class="stat-card"><i class="fas fa-boxes"></i><h3>${data.data.length}</h3><p>Total Products</p></div>`;
                         document.getElementById('reportTable').innerHTML = `
-                            <thead><tr><th>ID</th><th>Product Name</th><th>Category</th><th>Price</th><th>Stock</th></tr></thead>
+                            <thead><tr><th>ID</th><th>Product Name</th><th>Category</th><th>Price</th><th>Stock</th></thead>
                             <tbody id="reportTableBody"></tbody>
                         `;
                         document.getElementById('reportTableBody').innerHTML = data.data.map(p => `
-                            <tr><td>${p.id}</td><td>${p.name}</td><td>${p.category_name || '-'}</td><td>₱${p.price.toLocaleString()}</td><td>${p.stock}</td></tr>
+                            <tr>
+                                <td>${p.id}</td>
+                                <td>${escapeHtml(p.name)}</td>
+                                <td>${escapeHtml(p.category_name || '-')}</td>
+                                <td>₱${parseFloat(p.price).toLocaleString()}</td>
+                                <td>${p.stock}</td>
+                            </tr>
                         `).join('');
                     }
                     else if (type === 'categories') {
                         document.querySelector('#reportContent h2').innerHTML = '<i class="fas fa-tags"></i> Categories List';
                         document.getElementById('reportStats').innerHTML = `<div class="stat-card"><i class="fas fa-tags"></i><h3>${data.data.length}</h3><p>Total Categories</p></div>`;
                         document.getElementById('reportTable').innerHTML = `
-                            <thead><tr><th>ID</th><th>Category Name</th><th>Description</th><th>Status</th><th>Created</th></tr></thead>
+                            <thead><tr><th>ID</th><th>Category Name</th><th>Description</th><th>Status</th><th>Created</th></thead>
                             <tbody id="reportTableBody"></tbody>
                         `;
                         document.getElementById('reportTableBody').innerHTML = data.data.map(c => `
-                            <tr><td>${c.id}</td><td>${c.name}</td><td>${c.description || '-'}</td><td>${c.status}</td><td>${c.created_at || '-'}</td></tr>
+                            <tr>
+                                <td>${c.id}</td>
+                                <td>${escapeHtml(c.name)}</td>
+                                <td>${escapeHtml(c.description || '-')}</td>
+                                <td>${c.status}</td>
+                                <td>${c.created_at || '-'}</td>
+                            </tr>
                         `).join('');
                     }
                     else if (type === 'lowstock') {
                         document.querySelector('#reportContent h2').innerHTML = '<i class="fas fa-exclamation-triangle"></i> Low Stock Alert Report';
                         document.getElementById('reportStats').innerHTML = `<div class="stat-card"><i class="fas fa-exclamation-triangle"></i><h3>${data.data.length}</h3><p>Items Low on Stock</p></div>`;
                         document.getElementById('reportTable').innerHTML = `
-                            <thead><tr><th>Product</th><th>Category</th><th>Current Stock</th><th>Min Stock</th><th>Need to Order</th></tr></thead>
+                            <thead><tr><th>Product</th><th>Category</th><th>Current Stock</th><th>Min Stock</th><th>Need to Order</th></thead>
                             <tbody id="reportTableBody"></tbody>
                         `;
                         document.getElementById('reportTableBody').innerHTML = data.data.map(p => `
-                            <tr><td>${p.name}</td><td>${p.category_name || '-'}</td><td>${p.stock}</td><td>${p.min_stock}</td><td>${Math.max(0, p.min_stock - p.stock)} units</td></tr>
+                            <tr>
+                                <td>${escapeHtml(p.name)}</td>
+                                <td>${escapeHtml(p.category_name || '-')}</td>
+                                <td>${p.stock}</td>
+                                <td>${p.min_stock}</td>
+                                <td>${Math.max(0, p.min_stock - p.stock)} units</td>
+                            </tr>
                         `).join('');
                     }
+                })
+                .catch(error => {
+                    console.error('Error loading report:', error);
+                    document.getElementById('reportTableBody').innerHTML = '<tr><td colspan="10" style="text-align:center; padding:40px;">Error loading report. Please try again.</td></tr>';
                 });
         }
         
         function exportToCSV() {
-            if (!currentReportData.length) return;
-            let csv = Object.keys(currentReportData[0]).join(',') + '\n';
-            csv += currentReportData.map(row => Object.values(row).join(',')).join('\n');
-            const blob = new Blob([csv], { type: 'text/csv' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'report.csv';
-            a.click();
-            URL.revokeObjectURL(url);
+            if (!currentReportData || currentReportData.length === 0) {
+                alert('No data to export');
+                return;
+            }
+            
+            try {
+                // Get headers from first object
+                const headers = Object.keys(currentReportData[0]);
+                let csv = headers.join(',') + '\n';
+                
+                // Add rows
+                currentReportData.forEach(row => {
+                    const values = headers.map(header => {
+                        let value = row[header] || '';
+                        // Wrap in quotes if contains comma
+                        if (String(value).includes(',')) {
+                            value = `"${value}"`;
+                        }
+                        return value;
+                    });
+                    csv += values.join(',') + '\n';
+                });
+                
+                // Download file
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `report_${new Date().toISOString().slice(0,19)}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            } catch (error) {
+                console.error('Error exporting CSV:', error);
+                alert('Error exporting data');
+            }
         }
         
-        showReport('inventory');
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // Initialize with inventory report
+        showReport('inventory', null);
     </script>
 </body>
 </html>
