@@ -22,36 +22,39 @@ if ($id <= 0) {
 
 $conn = getConnection();
 
-// Check if sale is older than 30 days (can be deleted)
-$check = $conn->prepare("SELECT created_at FROM sales WHERE id = ?");
-$check->bind_param("i", $id);
-$check->execute();
-$result = $check->get_result();
-$row = $result->fetch_assoc();
+// Start transaction
+$conn->begin_transaction();
 
-if ($row) {
-    $created = strtotime($row['created_at']);
-    $daysOld = floor((time() - $created) / 86400);
+try {
+    // First delete the sale items (to avoid orphaned records)
+    $delete_items = $conn->prepare("DELETE FROM sale_items WHERE sale_id = ?");
+    $delete_items->bind_param("i", $id);
+    $delete_items->execute();
+    $delete_items->close();
     
-    if ($daysOld > 30) {
-        $response['message'] = 'This record is already scheduled for auto-deletion';
-        echo json_encode($response);
-        exit();
+    // Then delete the sale record
+    $delete_sale = $conn->prepare("DELETE FROM sales WHERE id = ?");
+    $delete_sale->bind_param("i", $id);
+    $delete_sale->execute();
+    
+    if ($delete_sale->affected_rows === 0) {
+        throw new Exception('Sale record not found');
     }
-}
-
-$sql = "DELETE FROM sales WHERE id = ?";
-$stmt = $conn->prepare($sql);
-$stmt->bind_param("i", $id);
-
-if ($stmt->execute()) {
+    
+    $delete_sale->close();
+    
+    // Commit transaction
+    $conn->commit();
+    
     $response['success'] = true;
-    $response['message'] = 'Sale deleted successfully';
-} else {
-    $response['message'] = 'Database error: ' . $conn->error;
+    $response['message'] = 'Sale and all items deleted successfully';
+    
+} catch (Exception $e) {
+    // Rollback on error
+    $conn->rollback();
+    $response['message'] = 'Error: ' . $e->getMessage();
 }
 
-$stmt->close();
 $conn->close();
 echo json_encode($response);
 ?>
