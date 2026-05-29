@@ -72,24 +72,41 @@ try {
     
     // Insert sale items and update stock
     foreach ($input['items'] as $item) {
-        // Insert sale item
+        // Determine if this is a service (has is_service flag or no product_id)
+        $is_service = isset($item['is_service']) && $item['is_service'] == 1;
+        $product_id = null;
+        
+        // Only set product_id if it's not a service and product_id exists
+        if (!$is_service && isset($item['product_id']) && $item['product_id'] && $item['product_id'] > 0) {
+            $product_id = $item['product_id'];
+            
+            // Update product stock (deduct quantity sold) - ONLY for physical products
+            $sql = "UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?";
+            $stmt = $conn->prepare($sql);
+            $stmt->bind_param("iii", $item['quantity'], $product_id, $item['quantity']);
+            $stmt->execute();
+            
+            // Check if stock was updated successfully
+            if ($stmt->affected_rows === 0) {
+                throw new Exception("Insufficient stock for product: " . $item['product_name']);
+            }
+        }
+        
+        // For services, product_id remains NULL (perfect for your table structure)
+        // Insert sale item (product_id can be NULL for services)
         $sql = "INSERT INTO sale_items (sale_id, product_id, product_name, quantity, price, subtotal) 
                 VALUES (?, ?, ?, ?, ?, ?)";
         $stmt = $conn->prepare($sql);
-        $stmt->bind_param("iisidd", $sale_id, $item['product_id'], $item['product_name'], 
+        
+        // Add "(Service)" label to service items for easy identification in reports
+        $product_name = $item['product_name'];
+        if ($is_service) {
+            $product_name = $item['product_name'] . ' (Service)';
+        }
+        
+        $stmt->bind_param("iisidd", $sale_id, $product_id, $product_name, 
                          $item['quantity'], $item['price'], $item['subtotal']);
         $stmt->execute();
-        
-        // Update product stock (deduct quantity sold)
-        $sql = "UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?";
-        $stmt = $conn->prepare($sql);
-        $stmt->bind_param("iii", $item['quantity'], $item['product_id'], $item['quantity']);
-        $stmt->execute();
-        
-        // Check if stock was updated successfully
-        if ($stmt->affected_rows === 0) {
-            throw new Exception("Insufficient stock for product: " . $item['product_name']);
-        }
     }
     
     $conn->commit();

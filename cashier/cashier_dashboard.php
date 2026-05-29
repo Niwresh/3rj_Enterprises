@@ -44,7 +44,7 @@ requireRole('cashier');
         .cat-chip.active { background: #11998e; color: white; }
         
         /* Products Grid */
-        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; padding: 15px; max-height: 500px; overflow-y: auto; }
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; padding: 15px; max-height: calc(100vh - 250px); overflow-y: auto; }
         .product-card { background: #f8f9fa; border-radius: 12px; padding: 12px; cursor: pointer; border: 1px solid #e0e0e0; transition: 0.2s; text-align: center; }
         .product-card:hover { transform: translateY(-2px); border-color: #11998e; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
         .product-card.disabled { opacity: 0.5; cursor: not-allowed; }
@@ -59,7 +59,10 @@ requireRole('cashier');
         /* Cart Header */
         .cart-header { padding: 15px; background: #f8f9fa; border-bottom: 1px solid #e0e0e0; display: flex; justify-content: space-between; align-items: center; }
         .cart-header h3 { font-size: 16px; }
+        .header-buttons { display: flex; gap: 8px; }
         .hold-btn { background: #ff9800; color: white; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; }
+        .service-header-btn { background: #9c27b0; color: white; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; transition: 0.2s; }
+        .service-header-btn:hover { background: #7b1fa2; transform: scale(1.02); }
         
         /* Cart Items */
         .cart-items { flex: 1; max-height: 350px; overflow-y: auto; padding: 10px; }
@@ -70,6 +73,7 @@ requireRole('cashier');
         .qty-btn { width: 24px; height: 24px; border: none; background: #e0e0e0; border-radius: 5px; cursor: pointer; font-weight: bold; }
         .cart-item-subtotal { font-weight: bold; text-align: right; }
         .cart-item-remove { color: red; cursor: pointer; background: none; border: none; font-size: 14px; }
+        .service-badge { background: #9c27b0; color: white; font-size: 9px; padding: 2px 6px; border-radius: 10px; display: inline-block; margin-right: 5px; }
         
         /* Customer Info */
         .customer-section { padding: 15px; border-top: 1px solid #e0e0e0; border-bottom: 1px solid #e0e0e0; }
@@ -94,12 +98,13 @@ requireRole('cashier');
         .action-btn.note { background: #9c27b0; color: white; }
         .action-btn.void { background: #f44336; color: white; }
         
-        /* Held Orders Modal */
+        /* Modals */
         .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 1000; }
         .modal-content { background: white; border-radius: 15px; width: 90%; max-width: 500px; max-height: 80vh; overflow-y: auto; }
-        .modal-header { padding: 15px; border-bottom: 1px solid #e0e0e0; display: flex; justify-content: space-between; }
+        .modal-header { padding: 15px; border-bottom: 1px solid #e0e0e0; display: flex; justify-content: space-between; align-items: center; }
         .modal-body { padding: 15px; }
-        .held-item { background: #f8f9fa; padding: 10px; margin-bottom: 10px; border-radius: 8px; cursor: pointer; }
+        .held-item { background: #f8f9fa; padding: 10px; margin-bottom: 10px; border-radius: 8px; cursor: pointer; transition: 0.2s; }
+        .held-item:hover { background: #e8f5e9; transform: translateX(5px); }
         
         /* Receipt Modal */
         .receipt-content { font-family: monospace; font-size: 12px; padding: 15px; }
@@ -157,14 +162,15 @@ requireRole('cashier');
         <!-- POS Tab -->
         <div id="posTab">
             <div class="pos-grid">
-                <!-- Left Panel - Products -->
+                <!-- Left Panel - Products Only -->
                 <div class="left-panel">
                     <div class="panel-header">
                         <h3><i class="fas fa-box"></i> Products</h3>
                     </div>
+                    
                     <div class="search-section">
                         <div class="search-box">
-                            <input type="text" id="searchInput" placeholder="Search by name, brand..." onkeyup="filterProducts()">
+                            <input type="text" id="searchInput" placeholder="Search products..." onkeyup="filterProducts()">
                             <button onclick="openScanner()"><i class="fas fa-camera"></i> Scan</button>
                         </div>
                         <div class="category-filters" id="categoryFilters">
@@ -180,7 +186,10 @@ requireRole('cashier');
                 <div class="right-panel">
                     <div class="cart-header">
                         <h3><i class="fas fa-shopping-cart"></i> Current Order</h3>
-                        <button class="hold-btn" onclick="holdTransaction()"><i class="fas fa-pause"></i> Hold</button>
+                        <div class="header-buttons">
+                            <button class="service-header-btn" onclick="openServiceModal()"><i class="fas fa-plus-circle"></i> Add Service</button>
+                            <button class="hold-btn" onclick="holdTransaction()"><i class="fas fa-pause"></i> Hold</button>
+                        </div>
                     </div>
                     
                     <!-- Quick Stats -->
@@ -277,11 +286,20 @@ requireRole('cashier');
         </div>
     </div>
     
-    <!-- Held Orders Modal -->
+    <!-- Held Orders Modal - IMPROVED WITH BACK BUTTON -->
     <div id="heldModal" class="modal">
         <div class="modal-content">
-            <div class="modal-header"><h3>Held Orders</h3><button onclick="closeHeldModal()" style="background:none; border:none; font-size:20px; cursor:pointer;">&times;</button></div>
-            <div class="modal-body" id="heldOrdersList"></div>
+            <div class="modal-header">
+                <h3><i class="fas fa-pause-circle"></i> Held Orders</h3>
+                <button onclick="closeHeldModal()" style="background:none; border:none; font-size:24px; cursor:pointer; color:#666; transition:0.2s;" onmouseover="this.style.color='red'" onmouseout="this.style.color='#666'">&times;</button>
+            </div>
+            <div class="modal-body" id="heldOrdersList">
+                <p style="text-align:center; color:#999;">No held orders</p>
+            </div>
+            <div style="padding: 15px; border-top: 1px solid #e0e0e0; display: flex; gap: 10px;">
+                <button onclick="closeHeldModal()" class="checkout-btn" style="background:#666; margin:0; flex:1;"><i class="fas fa-arrow-left"></i> Back to POS</button>
+                <button onclick="clearAllHeldOrders()" class="checkout-btn" style="background:#f44336; margin:0; flex:1;"><i class="fas fa-trash"></i> Clear All</button>
+            </div>
         </div>
     </div>
     
@@ -297,6 +315,25 @@ requireRole('cashier');
         </div>
     </div>
     
+    <!-- Custom Service Modal -->
+    <div id="customServiceModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"><h3><i class="fas fa-plus-circle"></i> Add Custom Service</h3><button onclick="closeServiceModal()" style="background:none; border:none; font-size:20px; cursor:pointer;">&times;</button></div>
+            <div class="modal-body">
+                <label>Service Name:</label>
+                <input type="text" id="serviceName" placeholder="e.g., Labor - Electrical Repair" style="width:100%; padding:10px; margin:10px 0; border-radius:8px; border:1px solid #ddd;">
+                
+                <label>Service Rate (₱):</label>
+                <input type="number" id="servicePrice" placeholder="0.00" step="0.01" style="width:100%; padding:10px; margin:10px 0; border-radius:8px; border:1px solid #ddd;">
+                
+                <label>Quantity:</label>
+                <input type="number" id="serviceQty" value="1" min="1" style="width:100%; padding:10px; margin:10px 0; border-radius:8px; border:1px solid #ddd;">
+                
+                <button class="checkout-btn" onclick="addCustomService()" style="margin-top:10px; background:#9c27b0;">Add to Cart</button>
+            </div>
+        </div>
+    </div>
+    
     <script>
         let products = [];
         let cart = [];
@@ -306,6 +343,7 @@ requireRole('cashier');
         let orderNote = '';
         let heldOrders = JSON.parse(localStorage.getItem('heldOrders') || '[]');
         let scannerInitialized = false;
+        let nextServiceId = -1; // For generating unique negative IDs for services
         
         // Update held orders count
         function updateHeldCount() {
@@ -385,7 +423,7 @@ requireRole('cashier');
                 return;
             }
             container.innerHTML = filtered.map(p => `
-                <div class="product-card ${p.stock <= 0 ? 'disabled' : ''}" onclick="${p.stock > 0 ? `addToCart(${p.id}, '${escapeHtml(p.name)}', ${p.price}, ${p.stock})` : ''}">
+                <div class="product-card ${p.stock <= 0 ? 'disabled' : ''}" onclick="${p.stock > 0 ? `addToCart(${p.id}, '${escapeHtml(p.name)}', ${p.price}, ${p.stock}, false)` : ''}">
                     <div class="product-name">${escapeHtml(p.name)}</div>
                     <div class="product-brand">${escapeHtml(p.category_name || 'Parts')}</div>
                     <div class="product-price">₱${parseFloat(p.price).toLocaleString()}</div>
@@ -394,31 +432,86 @@ requireRole('cashier');
             `).join('');
         }
         
-        // Cart Functions
-        function addToCart(id, name, price, stock) {
-            let existing = cart.find(item => item.id === id);
+        // Service Functions
+        function openServiceModal() {
+            document.getElementById('customServiceModal').style.display = 'flex';
+            document.getElementById('serviceName').value = '';
+            document.getElementById('servicePrice').value = '';
+            document.getElementById('serviceQty').value = '1';
+        }
+        
+        function closeServiceModal() {
+            document.getElementById('customServiceModal').style.display = 'none';
+        }
+        
+        function addCustomService() {
+            let name = document.getElementById('serviceName').value.trim();
+            let price = parseFloat(document.getElementById('servicePrice').value);
+            let qty = parseInt(document.getElementById('serviceQty').value);
+            
+            if (!name) {
+                alert('Please enter service name');
+                return;
+            }
+            if (isNaN(price) || price <= 0) {
+                alert('Please enter valid rate/price');
+                return;
+            }
+            if (isNaN(qty) || qty < 1) {
+                alert('Quantity must be at least 1');
+                return;
+            }
+            
+            // Add multiple quantities if needed
+            for (let i = 0; i < qty; i++) {
+                addToCart(null, name, price, 999999, true);
+            }
+            
+            closeServiceModal();
+            alert(`Added ${qty}x "${name}" service at ₱${price.toFixed(2)} each!`);
+        }
+        
+        // Cart Functions to support services
+        function addToCart(id, name, price, stock, isService = false) {
+            // Generate a unique ID for services (negative numbers to avoid conflict with product IDs)
+            let itemId = isService ? nextServiceId-- : id;
+            
+            let existing = cart.find(item => item.id === itemId && item.isService === isService);
             if (existing) {
-                if (existing.quantity < stock) existing.quantity++;
+                if (!isService && existing.quantity < stock) existing.quantity++;
+                else if (isService) existing.quantity++;
                 else { alert('Not enough stock!'); return; }
             } else {
-                cart.push({ id, name, price, quantity: 1, maxStock: stock });
+                cart.push({ 
+                    id: itemId, 
+                    originalId: id,
+                    name: name, 
+                    price: price, 
+                    quantity: 1, 
+                    maxStock: stock,
+                    isService: isService
+                });
             }
             renderCart();
         }
         
-        function updateQuantity(id, delta) {
-            let item = cart.find(i => i.id === id);
+        function updateQuantity(itemId, delta, isService = false) {
+            let item = cart.find(i => i.id === itemId);
             if (item) {
                 let newQty = item.quantity + delta;
-                if (newQty > 0 && newQty <= item.maxStock) item.quantity = newQty;
-                else if (newQty <= 0) cart = cart.filter(i => i.id !== id);
-                else alert('Not enough stock!');
+                if (newQty > 0 && (item.isService || newQty <= item.maxStock)) {
+                    item.quantity = newQty;
+                } else if (newQty <= 0) {
+                    cart = cart.filter(i => i.id !== itemId);
+                } else if (!item.isService) {
+                    alert('Not enough stock!');
+                }
             }
             renderCart();
         }
         
-        function removeFromCart(id) { 
-            cart = cart.filter(i => i.id !== id); 
+        function removeFromCart(itemId) { 
+            cart = cart.filter(i => i.id !== itemId); 
             renderCart(); 
         }
         
@@ -440,14 +533,17 @@ requireRole('cashier');
             cartDiv.innerHTML = cart.map(item => {
                 let itemTotal = item.price * item.quantity;
                 subtotal += itemTotal;
+                let serviceBadge = item.isService ? '<span class="service-badge"><i class="fas fa-tools"></i> Service</span> ' : '';
                 return `
                     <div class="cart-item">
-                        <div class="cart-item-name">${escapeHtml(item.name)}</div>
+                        <div class="cart-item-name">
+                            ${serviceBadge}${escapeHtml(item.name)}
+                        </div>
                         <div class="cart-item-price">₱${item.price.toLocaleString()}</div>
                         <div class="cart-item-qty">
-                            <button class="qty-btn" onclick="updateQuantity(${item.id}, -1)">-</button>
+                            <button class="qty-btn" onclick="updateQuantity(${item.id}, -1, ${item.isService})">-</button>
                             <span>${item.quantity}</span>
-                            <button class="qty-btn" onclick="updateQuantity(${item.id}, 1)">+</button>
+                            <button class="qty-btn" onclick="updateQuantity(${item.id}, 1, ${item.isService})">+</button>
                         </div>
                         <div class="cart-item-subtotal">₱${itemTotal.toLocaleString()}</div>
                         <button class="cart-item-remove" onclick="removeFromCart(${item.id})">✖</button>
@@ -547,13 +643,13 @@ requireRole('cashier');
         function showHeldOrders() {
             let listDiv = document.getElementById('heldOrdersList');
             if (heldOrders.length === 0) {
-                listDiv.innerHTML = '<p>No held orders</p>';
+                listDiv.innerHTML = '<p style="text-align:center; color:#999;">No held orders found</p>';
             } else {
                 listDiv.innerHTML = heldOrders.map(o => `
                     <div class="held-item" onclick="resumeOrder(${o.id})">
-                        <strong>${escapeHtml(o.customer)}</strong><br>
-                        Items: ${o.cart.reduce((s,i)=>s+i.quantity,0)} | Total: ₱${o.cart.reduce((s,i)=>s+(i.price*i.quantity),0).toFixed(2)}<br>
-                        <small>${o.date}</small>
+                        <strong><i class="fas fa-shopping-cart"></i> ${escapeHtml(o.customer)}</strong><br>
+                        📦 Items: ${o.cart.reduce((s,i)=>s+i.quantity,0)} | 💰 Total: ₱${o.cart.reduce((s,i)=>s+(i.price*i.quantity),0).toFixed(2)}<br>
+                        <small><i class="fas fa-clock"></i> ${o.date}</small>
                     </div>
                 `).join('');
             }
@@ -572,11 +668,24 @@ requireRole('cashier');
                 renderCart();
                 closeHeldModal();
                 updateHeldCount();
-                alert('Order resumed!');
+                alert('Order resumed! You can continue adding items.');
             }
         }
         
-        function closeHeldModal() { document.getElementById('heldModal').style.display = 'none'; }
+        function closeHeldModal() { 
+            document.getElementById('heldModal').style.display = 'none'; 
+        }
+        
+        // Clear all held orders
+        function clearAllHeldOrders() {
+            if (confirm('⚠️ WARNING: This will permanently delete ALL held orders. Are you sure?')) {
+                heldOrders = [];
+                localStorage.setItem('heldOrders', JSON.stringify(heldOrders));
+                updateHeldCount();
+                showHeldOrders(); // Refresh the modal display
+                alert('✅ All held orders have been cleared.');
+            }
+        }
         
         // Process Payment
         function processPayment() {
@@ -608,11 +717,12 @@ requireRole('cashier');
                 discount: discount,
                 note: orderNote,
                 items: cart.map(item => ({
-                    product_id: item.id,
+                    product_id: item.isService ? null : item.originalId,
                     product_name: item.name,
                     quantity: item.quantity,
                     price: item.price,
-                    subtotal: item.price * item.quantity
+                    subtotal: item.price * item.quantity,
+                    is_service: item.isService ? 1 : 0
                 }))
             };
             
@@ -642,15 +752,15 @@ requireRole('cashier');
                     document.getElementById('customerName').value = '';
                     document.getElementById('paymentAmount').value = '';
                     renderCart();
-                    loadProducts(); // Refresh products to show updated stock
-                    alert('✅ Payment processed successfully! Stock updated.');
+                    loadProducts();
+                    alert('✅ Payment processed successfully!');
                 } else {
                     alert('❌ Error: ' + result.message);
                 }
             })
             .catch(error => {
                 console.error('Payment error:', error);
-                alert('Failed to process payment.\nError: ' + error.message + '\n\nMake sure the server is running and api/process_sale.php exists.');
+                alert('Failed to process payment.\nError: ' + error.message);
             })
             .finally(() => {
                 checkoutBtn.innerHTML = originalText;
@@ -659,7 +769,7 @@ requireRole('cashier');
         }
         
         function showReceipt(saleData, invoiceNo, change) {
-            let itemsHtml = saleData.items.map(item => `<div class="receipt-line"><span>${item.quantity}x ${item.product_name}</span><span>₱${item.subtotal.toLocaleString()}</span></div>`).join('');
+            let itemsHtml = saleData.items.map(item => `<div class="receipt-line"><span>${item.quantity}x ${item.product_name}${item.is_service ? ' (Service)' : ''}</span><span>₱${item.subtotal.toLocaleString()}</span></div>`).join('');
             let discountAmount = 0;
             if (saleData.discount.type === 'percent') {
                 discountAmount = saleData.total_amount * (saleData.discount.value / 100);
@@ -718,7 +828,7 @@ requireRole('cashier');
                 Quagga.onDetected(function(result) {
                     let code = result.codeResult.code;
                     let product = products.find(p => p.id == code || p.name.toLowerCase().includes(code.toLowerCase()));
-                    if (product && product.stock > 0) addToCart(product.id, product.name, product.price, product.stock);
+                    if (product && product.stock > 0) addToCart(product.id, product.name, product.price, product.stock, false);
                     else alert(product ? 'Out of stock!' : 'Product not found!');
                     closeScanner();
                 });
@@ -756,14 +866,14 @@ requireRole('cashier');
                 .then(response => response.json())
                 .then(data => {
                     if(data.success) {
-                        // Format data for receipt display
                         let saleData = {
                             items: data.items,
                             cashier_name: data.sale.cashier_name,
                             customer_name: data.sale.customer_name,
                             total_amount: parseFloat(data.sale.total_amount),
                             payment_amount: parseFloat(data.sale.payment_amount),
-                            discount: { type: 'percent', value: 0 }
+                            discount: { type: 'percent', value: 0 },
+                            note: data.sale.notes || ''
                         };
                         showReceipt(saleData, data.sale.invoice_no, parseFloat(data.sale.change_amount));
                     }
