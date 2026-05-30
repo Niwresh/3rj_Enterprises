@@ -701,16 +701,19 @@ require_once 'config/databse.php';
             <div class="contact-info">
                 <h3>Get In Touch</h3>
                 <div class="contact-detail">
-                    <i class="fas fa-map-marker-alt"></i>
-                    <span>123 Auto Row, Manila, Philippines</span>
-                </div>
+    <i class="fas fa-map-marker-alt"></i>
+    <a href="https://www.google.com/maps/place/3RJ+Automotive+Repair+Services/@8.3716906,124.8495454,17z/data=!4m14!1m7!3m6!1s0x32ff97003ebaad8f:0xf9be776b08e61b6f!2s3RJ+Automotive+Repair+Services!8m2!3d8.3716853!4d124.8521203!16s%2Fg%2F11ln5hthmk!3m5!1s0x32ff97003ebaad8f:0xf9be776b08e61b6f!8m2!3d8.3716853!4d124.8521203!16s%2Fg%2F11ln5hthmk?entry=ttu&g_ep=EgoyMDI2MDUyNy4wIKXMDSoASAFQAw%3D%3D" 
+       target="_blank" 
+       rel="noopener noreferrer">
+        Zone - 2 Manolo Fortich Bukidnon</a>
+    </div>
                 <div class="contact-detail">
                     <i class="fas fa-phone"></i>
-                    <span>+63 912 345 6789</span>
+                    <span>+639656511964</span>
                 </div>
                 <div class="contact-detail">
                     <i class="fas fa-envelope"></i>
-                    <span>info@3rjsautotrading.com</span>
+                    <span>pnp306888@gmail.com</span>
                 </div>
                 <div class="contact-detail">
                     <i class="fas fa-clock"></i>
